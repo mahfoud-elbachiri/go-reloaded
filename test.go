@@ -7,23 +7,37 @@ import (
 	"strings"
 )
 
-/*
-func deleter(input []string) []string {
+func deleter(input string) string {
 
-	for i, str := range input {
+	var output string
+	for i := 0; i < len(input); i++ {
 
-		if str == "(hex)" {
-
-			input[i] = strings.ReplaceAll(str, "(hex)", "")
-			input = append(input)
-
+		if input[i] >= '0' && input[i] <= '9' {
+			output = output + string(input[i])
 		}
-
 	}
 
-	return input
+	return output
 }
-*/
+
+func ispunctuations(s string) bool {
+	res := false
+	puncts := ".,!?:;"
+
+	for i := 0; i < len(s); i++ {
+
+		for j := 0; j < len(puncts); j++ {
+
+			if s[i] == puncts[j] {
+				res = true
+				break
+			}
+
+		}
+	}
+	return res
+}
+
 func main() {
 
 	var word []string
@@ -86,10 +100,66 @@ func main() {
 
 		if word[i] == "(cap," {
 
-			word[i-1] = strings.Title(word[i-1])
-			word = append(word[:i], word[i+1:]...)
+			stringnum := deleter(word[i+1])
+			num, _ := strconv.Atoi(stringnum)
+
+			for j := i - num; j < i; j++ {
+				word[j] = strings.Title(word[j])
+			}
+
+			word = append(word[:i], word[i+2:]...)
 
 		}
+		if word[i] == "(low," {
+
+			stringnum := deleter(word[i+1])
+			num, _ := strconv.Atoi(stringnum)
+
+			for j := i - num; j < i; j++ {
+				word[j] = strings.ToLower(word[j])
+			}
+
+			word = append(word[:i], word[i+2:]...)
+
+		}
+		if word[i] == "(up," {
+
+			stringnum := deleter(word[i+1])
+			num, _ := strconv.Atoi(stringnum)
+
+			for j := i - num; j < i; j++ {
+				word[j] = strings.ToUpper(word[j])
+			}
+
+			word = append(word[:i], word[i+2:]...)
+
+		}
+
+		//puncts := ".,!?:;"
+
+		if ispunctuations(word[i]) {
+
+			word[i-1] = word[i-1] + word[i]
+			word = append(word[:i], word[i+1:]...)
+
+			if !ispunctuations(word[i]) {
+
+				word[i] = " " + word[i]
+
+			}
+		}
+
+		/*
+			for j, w := range puncts {
+
+				if word[i] == string(w) {
+
+					word[i-1] = word[i-1] + word[i]
+					word = append(word[:i], word[i+1:]...)
+					if
+				}
+			}
+		*/
 	}
 
 	fmt.Println(word)
