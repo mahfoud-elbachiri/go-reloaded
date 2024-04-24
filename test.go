@@ -168,18 +168,24 @@ func main() {
 
 	}
 
-	//result := strings.Join(word, " ")
+	result := strings.Join(word, " ")
 
-	//r := len(word) - 1
+	r := len(word) - 1
 
-	//word = append(word[:r-1], word[r+1:]...)
+	word = append(word[:r-1], word[r+1:]...)
 
 	fmt.Println(word)
 
-	oujda := "I was sitting over , eeagry jy ..  there      ,and then BAMM !!?!   ferfre"
-	for strings.Contains(oujda, "  ") {
-		strd = strings.ReplaceAll(oujda, "  ", " ")
+	//for strings.Contains(oujda, "  ") {
+	//	strd = strings.ReplaceAll(oujda, "  ", " ")
+	//}
+
+	for strings.Contains(result, "  ") {
+
+		result = strings.ReplaceAll(result, "  ", " ")
+
 	}
+	fmt.Println("After:", result)
 
 	//strings.ReplaceAll(result, "  ", " ")
 	//fmt.Println(result)
