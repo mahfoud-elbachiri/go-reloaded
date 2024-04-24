@@ -10,7 +10,7 @@ import (
 func deleter(input string) string {
 
 	var output string
-	for i := 0; i < len(input); i++ {
+	for i := 0; i < len(input)-1; i++ {
 
 		if input[i] >= '0' && input[i] <= '9' {
 			output = output + string(input[i])
@@ -35,11 +35,13 @@ func ispunctuations(s string) bool {
 
 		}
 	}
+
 	return res
 }
 
 func main() {
 
+	strd := ""
 	var word []string
 
 	file1 := os.Args[1]
@@ -139,29 +141,57 @@ func main() {
 
 		if ispunctuations(word[i]) {
 
-			word[i-1] = word[i-1] + word[i]
-			word = append(word[:i], word[i+1:]...)
+			for _, w := range word[i] {
 
-			if !ispunctuations(word[i]) {
+				if ispunctuations(string(w)) {
+					if i-1 >= 0 {
 
-				word[i] = " " + word[i]
+						word[i-1] = word[i-1] + string(w)
+						temp := word[i]
+						//fmt.Println(temp)
+						temp = temp[1:]
+						word[i] = temp
+					}
+				}
 
+				/*
+					if !ispunctuations(word[i-1]) {
+
+						word[i-1] = " " + word[i-1]
+
+					}
+
+				*/
 			}
+
 		}
 
-		/*
-			for j, w := range puncts {
-
-				if word[i] == string(w) {
-
-					word[i-1] = word[i-1] + word[i]
-					word = append(word[:i], word[i+1:]...)
-					if
-				}
-			}
-		*/
 	}
+
+	//result := strings.Join(word, " ")
+
+	//r := len(word) - 1
+
+	//word = append(word[:r-1], word[r+1:]...)
 
 	fmt.Println(word)
 
+	oujda := "I was sitting over , eeagry jy ..  there      ,and then BAMM !!?!   ferfre"
+	for strings.Contains(oujda, "  ") {
+		strd = strings.ReplaceAll(oujda, "  ", " ")
+	}
+
+	//strings.ReplaceAll(result, "  ", " ")
+	//fmt.Println(result)
+	fmt.Println(strd)
+
+	//(Ex: "I was sitting over there ,and then BAMM !!" ->
+	// "I was sitting over there, and then BAMM!!").
 }
+
+/*
+for strings.Contains(str, "  ") {
+	str = strings.ReplaceAll(str, "  ", " ")
+}
+
+*/
