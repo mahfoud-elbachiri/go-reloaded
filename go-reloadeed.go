@@ -8,40 +8,85 @@ import (
 	"strings"
 )
 
-func reloaded2(t []string) []string {
-	i := 0
-	for i+1 <= len(t)-1 {
-		if t[i] == "(cap," || t[i] == "(low," || t[i] == "(up," {
+func handleSingleQuote(text []string) []string {
+	teext := strings.Join(text, " ")
 
-			stringnum := CatchOnlyNumber(t[i+1])
-			num, err := strconv.Atoi(stringnum)
-			if err != nil {
-				// Handle error appropriately, here we just skip to the next iteration
-				i += 1
-				continue
-			}
-			start := i - num
-			if start < 0 {
-				start = 0
-			}
-			switch t[i] {
-			case "(cap,":
-				for j := start; j < i; j++ {
-					t[j] = strings.Title(t[j])
+	// handle single quote in don't
+	dont := regexp.MustCompile(`([a-zA-Z]+)'([a-zA-Z]{1}\s)(\w*)`)
+	teext = dont.ReplaceAllString(teext, "$1\\syked\\$2$3")
+
+	re := regexp.MustCompile(`\s*'\s*(.*?)\s*'\s*`)
+	teext = re.ReplaceAllString(teext, " '$1' ")
+
+	afterdont := regexp.MustCompile(`\\syked\\`)
+	teext = afterdont.ReplaceAllString(teext, "'")
+
+	last := strings.Fields(string(teext))
+
+	return last
+}
+
+func handlePunctuation(text []string) []string {
+	teext := strings.Join(text, " ")
+
+	re := regexp.MustCompile(`\s*([.,!?:;])`)
+	teext = re.ReplaceAllString(teext, "$1")
+
+	re = regexp.MustCompile(`\s*([.,!?:;]+)\s*`)
+	teext = re.ReplaceAllString(teext, "$1 ")
+
+	last := strings.Fields(string(teext))
+	return last
+}
+
+func handlesticker(text []string) []string {
+	teext := strings.Join(text, " ")
+
+	sticker := regexp.MustCompile(`\)\(`)
+	teext = sticker.ReplaceAllString(teext, ") (")
+
+	last := strings.Fields(string(teext))
+
+	return last
+}
+
+func reloaded(t []string) []string {
+	i := 0
+
+	for i+1 <= len(t) && i >= 0 {
+		if t[i] == "(cap," || t[i] == "(low," || t[i] == "(up," {
+			if len(t)-1 >= i+1 {
+				stringnum := CatchOnlyNumber(t[i+1])
+
+				num, err := strconv.Atoi(stringnum)
+				if err != nil {
+					// Handle error appropriately, here we just skip to the next iteration
+					i += 1
+					continue
 				}
-			case "(low,":
-				for j := start; j < i; j++ {
-					t[j] = strings.ToLower(t[j])
+				start := i - num
+				if start < 0 {
+					start = 0
 				}
-			case "(up,":
-				for j := start; j < i; j++ {
-					t[j] = strings.ToUpper(t[j])
+
+				switch t[i] {
+				case "(cap,":
+					for j := start; j < i; j++ {
+						t[j] = strings.Title(t[j])
+					}
+				case "(low,":
+					for j := start; j < i; j++ {
+						t[j] = strings.ToLower(t[j])
+					}
+				case "(up,":
+					for j := start; j < i; j++ {
+						t[j] = strings.ToUpper(t[j])
+					}
 				}
+				t = append(t[:i], t[i+2:]...)
+				i = i - 1
 			}
-			t = append(t[:i], t[i+2:]...)
-			// Adjust the current index since we removed two elements
-			i = i - 2
-		} else if t[i] == "(cap)" || t[i] == "(CAP)" || t[i] == "(up)" || t[i] == "(low)" || t[i] == "(hex)" || t[i] == "(bin)" {
+		} else if t[i] == "(cap)" || t[i] == "(up)" || t[i] == "(low)" || t[i] == "(hex)" || t[i] == "(bin)" {
 			if i > 0 {
 				switch t[i] {
 				case "(cap)":
@@ -52,13 +97,21 @@ func reloaded2(t []string) []string {
 					t[i-1] = strings.ToLower(t[i-1])
 				case "(hex)":
 
-					decimalInt, _ := strconv.ParseInt(t[i-1], 16, 64)
+					decimalInt, err := strconv.ParseInt(t[i-1], 16, 64)
+					if err != nil {
+						fmt.Println("input inccorect ")
+						break
+					}
 					t[i-1] = strconv.Itoa(int(decimalInt))
 				case "(bin)":
 
-					decimal, _ := strconv.ParseInt(t[i-1], 2, 64)
-					t[i-1] = strconv.Itoa(int(decimal))
+					decimal, err := strconv.ParseInt(t[i-1], 2, 64)
+					if err != nil {
+						fmt.Println("input inccorect ")
+						break
+					}
 
+					t[i-1] = strconv.Itoa(int(decimal))
 				}
 
 				t = append(t[:i], t[i+1:]...)
@@ -66,12 +119,30 @@ func reloaded2(t []string) []string {
 				// Remove the marker if it's the first element
 				t = t[1:]
 			}
+		} else {
+			i++
 		}
-
-		i++
-
 	}
 	return t
+}
+
+func vowels(v string) bool {
+	if v == "a" || v == "e" || v == "i" || v == "o" || v == "u" || v == "h" {
+		return true
+	}
+	return false
+}
+
+// appends "n" to words an
+func addSuffixToVowels(words []string) []string {
+	for i := 0; i < len(words)-1; i++ {
+		if words[i] == "A" || words[i] == "a" {
+			if vowels(strings.ToLower(string(words[i+1][0]))) {
+				words[i] = words[i] + "n"
+			}
+		}
+	}
+	return words
 }
 
 func CatchOnlyNumber(input string) string {
@@ -86,92 +157,31 @@ func CatchOnlyNumber(input string) string {
 }
 
 func main() {
+	if len(os.Args) > 3 {
+		fmt.Println("error: more than 2 files")
+		os.Exit(1)
+	}
+
 	content, _ := os.ReadFile(os.Args[1])
+	contentr := (strings.Split(string(content), "\n"))
+	last := ""
+	for i := 0; i < len(contentr); i++ {
+		str := strings.Fields(string(contentr[i]))
+		// fmt.Println(str)
 
-	str := strings.Fields(string(content))
+		m0 := handlesticker(str)
+		m1 := addSuffixToVowels(m0)
+		m2 := reloaded(m1)
 
-	fmt.Println(str)
-	fmt.Println("\n")
-	m1 := handleAN(str)
-	m2 := reloaded2(m1)
-	m3 := handlePunctuation(m2)
-	m4 := handleSingleQuote(m3)
-	last := strings.Join(m4, " ")
+		m3 := handlePunctuation(m2)
+		m4 := handleSingleQuote(m3)
+		last = strings.Join(m4, " ")
+
+	}
+
+	err := os.WriteFile(os.Args[2], []byte(last), 0644)
+	if err != nil {
+		panic(err)
+	}
 	fmt.Println(last)
-}
-
-func isPunctuation1(r rune) bool {
-	punctuations := ".,!?:;"
-	for _, p := range punctuations {
-		if r == p {
-			return true
-		}
-	}
-	return false
-}
-
-/*
-	func handleSingleQuote(text []string) []string {
-		teext := strings.Join(text, " ")
-		re := regexp.MustCompile(`\s+'\s*(.*)\s*?'\s*`)
-
-		teext = re.ReplaceAllString(teext, "'$1'")
-
-		last := strings.Fields(string(teext))
-		return last
-	}
-
-	func handlePunctuation(text []string) []string {
-		teext := strings.Join(text, " ")
-		re := regexp.MustCompile(`\s*([.,!?:;])`)
-		teext = re.ReplaceAllString(teext, "$1")
-		re = regexp.MustCompile(`\s*([\.,!\?\:;]+)\s+`)
-		teext = re.ReplaceAllString(teext, " $1")
-
-		last := strings.Fields(string(teext))
-
-		return last
-	}
-*/
-func handleSingleQuote(text []string) []string {
-	teext := strings.Join(text, " ")
-	re := regexp.MustCompile(`\s*'\s*(.*?)\s*'\s*`)
-
-	teext = re.ReplaceAllString(teext, " '$1' ")
-
-	last := strings.Fields(string(teext))
-	return last
-}
-
-func handlePunctuation(text []string) []string {
-	teext := strings.Join(text, " ")
-	re := regexp.MustCompile(`\s*([.,!?:;])`)
-	teext = re.ReplaceAllString(teext, "$1")
-	re = regexp.MustCompile(`\s*([\.,!\?\:;]+)\s*`)
-	teext = re.ReplaceAllString(teext, "$1 ")
-
-	last := strings.Fields(string(teext))
-
-	return last
-}
-
-func handleAN(text []string) []string {
-	teext := strings.Join(text, " ")
-	changed := true
-
-	re := regexp.MustCompile(`\b(a)\b\s+([aeiouAEIOU])`)
-
-	for changed {
-
-		newText := re.ReplaceAllString(teext, "an $2")
-		// Check if any replacement was made
-		if newText == teext {
-			changed = false
-		} else {
-			teext = newText
-		}
-	}
-
-	result := strings.Fields(teext)
-	return result
 }
