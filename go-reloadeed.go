@@ -157,8 +157,8 @@ func CatchOnlyNumber(input string) string {
 }
 
 func main() {
-	if len(os.Args) > 3 {
-		fmt.Println("error: more than 2 files")
+	if len(os.Args) != 3 {
+		fmt.Println("error: more or less than 2 files")
 		os.Exit(1)
 	}
 
@@ -179,7 +179,7 @@ func main() {
 
 	}
 
-	err := os.WriteFile(os.Args[2], []byte(last), 0644)
+	err := os.WriteFile(os.Args[2], []byte(last), 0o644)
 	if err != nil {
 		panic(err)
 	}
