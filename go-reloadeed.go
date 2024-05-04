@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 func handleSingleQuote(text []string) []string {
@@ -72,6 +73,7 @@ func reloaded(t []string) []string {
 				switch t[i] {
 				case "(cap,":
 					for j := start; j < i; j++ {
+						t[j] = strings.ToLower(t[j])
 						t[j] = strings.Title(t[j])
 					}
 				case "(low,":
@@ -90,6 +92,8 @@ func reloaded(t []string) []string {
 			if i > 0 {
 				switch t[i] {
 				case "(cap)":
+					t[i-1] = strings.ToLower(t[i-1])
+
 					t[i-1] = strings.Title(t[i-1])
 				case "(up)":
 					t[i-1] = strings.ToUpper(t[i-1])
@@ -136,13 +140,17 @@ func vowels(v string) bool {
 // appends "n" to words an
 func addSuffixToVowels(words []string) []string {
 	for i := 0; i < len(words)-1; i++ {
-		if words[i] == "A" || words[i] == "a" {
+		if (words[i] == "A" || words[i] == "a") || (words[i][len(words[i])-1] == 'a' && isNotAlpha(words[i][len(words[i])-1])) {
 			if vowels(strings.ToLower(string(words[i+1][0]))) {
 				words[i] = words[i] + "n"
 			}
 		}
 	}
 	return words
+}
+
+func isNotAlpha(ch byte) bool {
+	return !unicode.IsLetter(rune(ch))
 }
 
 func CatchOnlyNumber(input string) string {
@@ -164,24 +172,30 @@ func main() {
 
 	content, _ := os.ReadFile(os.Args[1])
 	contentr := (strings.Split(string(content), "\n"))
-	last := ""
+	var last []string
 	for i := 0; i < len(contentr); i++ {
 		str := strings.Fields(string(contentr[i]))
 		// fmt.Println(str)
-
+		//	str[i] = str[i]
 		m0 := handlesticker(str)
 		m1 := addSuffixToVowels(m0)
 		m2 := reloaded(m1)
 
 		m3 := handlePunctuation(m2)
 		m4 := handleSingleQuote(m3)
-		last = strings.Join(m4, " ")
+		f := strings.Join(m4, " ")
+
+		last = append(last, f)
+		if i != len(contentr)-1 {
+			last = append(last, "\n")
+			continue
+		}
 
 	}
+	lasts := strings.Join(last, "")
 
-	err := os.WriteFile(os.Args[2], []byte(last), 0o644)
+	err := os.WriteFile(os.Args[2], []byte(lasts), 0o644)
 	if err != nil {
 		panic(err)
 	}
-	fmt.Println(last)
 }
